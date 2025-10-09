@@ -31,9 +31,9 @@ jobs:
     - name: 'Azure Login'
       uses: azure/Login@v1
       with:
-        client-id: ${{ secrets.AZURE_CLIENT_ID }}
-        tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-        subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        client-id: e0a7672f-5903-4d93-9d70-5dadafa94bc6
+        tenant-id: 963eb818-eef0-442e-a584-03a5e8fbb97f
+        subscription-id: dc1b0d18-b7a7-4981-90c1-5f01ea6fc258
     
     - name: 'Terraform Format check'
       working-directory: ./environment/dev
@@ -88,9 +88,9 @@ jobs:
       - name: 'Azure Login'
         uses: azure/Login@v1
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          client-id: e0a7672f-5903-4d93-9d70-5dadafa94bc6
+          tenant-id: 963eb818-eef0-442e-a584-03a5e8fbb97f
+          subscription-id: dc1b0d18-b7a7-4981-90c1-5f01ea6fc258
       
       - name: 'Terraform init'
         working-directory: ./environment/dev
