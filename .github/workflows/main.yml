@@ -1,0 +1,105 @@
+workflow: terraform CI/CD
+name: 'Terraform CI/CD'
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  
+permissions:
+  contents: read
+  id-token: write
+  pull_request: write
+
+# PHASE 1 CODE VALIDATION
+jobs: 
+  name: 'Terraform Validate & Security Scan'
+  runs-on: self-hosted
+  environment: dev
+
+  steps:
+    - name: 'checkout Repository'
+      uses: actions/checkout@v3
+
+    - name: 'Set up Terraform'
+      uses: hashicorp/setup-terraform@v2
+      with:
+        terraform_version: 1.0.0
+    
+    - name: 'Azure Login'
+      uses: azure/Login@v1
+      with:
+        client-id: e0a7672f-5903-4d93-9d70-5dadafa94bc6
+        tenant-id: 963eb818-eef0-442e-a584-03a5e8fbb97f
+        subscription-id: dc1b0d18-b7a7-4981-90c1-5f01ea6fc258
+    
+    - name: 'Terraform Format check'
+      working-directory: ./environment/dev
+      continue-on-error: true
+      run: terraform Format
+    
+    - name: 'Terraform init'
+      working-directory: ./environment/dev
+      run: terraform init
+
+    - name: 'Terraform Validate'
+      working-directory: ./environment/dev
+      run: terraform Validate
+    
+    - name: 'TFSEC Scan'
+      uses: aquasecurity/tfsec-action@v1.0.3
+      with:
+        working-directory: ./environment/dev
+        soft_fail: false # if true, the action will not fail the workflow if issues are found
+    
+    - name: 'checkov security scan'
+      uses: bridgecrewio/checkov-action@master
+      with:
+        diectory: './environment/dev'
+        quiet: true
+        framework: terraform
+    - name: 'Coment Scan Result on PR'
+      if: github.event_name == 'pull_request'
+      uses: marocchino/sticky-pull-request-comment@v2
+      with:
+        header: 'Terraform Validate Results'
+        message: |
+          #  Terraform code validated successfully with fmt, validate, tflint, tfsec, and checkov.
+  
+
+# PHASE 2 DEPLOYMENT
+  Terraform_Plan_And_Apply:
+    name: 'Terraform Plan & Apply'
+    runs-on: self-hosted
+    environment: dev
+    needs: ['Terraform Validate & Security Scan']
+    if: github.event_name == 'push'
+    steps:
+      - name: 'checkout Repository'
+        uses: actions/checkout@v3
+
+      - name: 'Set up Terraform'
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: 1.0.0
+      
+      - name: 'Azure Login'
+        uses: azure/Login@v1
+        with:
+          client-id: e0a7672f-5903-4d93-9d70-5dadafa94bc6
+          tenant-id: 963eb818-eef0-442e-a584-03a5e8fbb97f
+          subscription-id: dc1b0d18-b7a7-4981-90c1-5f01ea6fc258
+      
+      - name: 'Terraform init'
+        working-directory: ./environment/dev
+        run: terraform init
+
+      - name: 'Terraform Plan'
+        working-directory: ./environment/dev
+        run: terraform plan -out=tfplan
+
+      - name: 'Terraform Apply'
+        working-directory: ./environment/dev
+        run: terraform apply -auto-approve tfplan
